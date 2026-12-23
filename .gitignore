@@ -1,6 +1,3 @@
-# Local AI chat logs (not part of the project)
-doc/chats/
-
 # Runtime artifacts
 *.log
 *.pid
