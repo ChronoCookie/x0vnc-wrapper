@@ -18,18 +18,24 @@
 
 set -Eeuo pipefail
 
-PORT="${1:-}"
-# Support --port <PORT>
+PORT="5900"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --port) PORT="${2:?Missing value for --port}"; shift 2 ;;
     -h|--help)
       echo "Usage: $0 [--port PORT]"
       exit 0 ;;
-    *) shift ;;
+    *)
+      echo "Unknown option: $1" >&2
+      echo "Usage: $0 [--port PORT]" >&2
+      exit 1 ;;
   esac
 done
-PORT="${PORT:-5900}"
+
+if ! [[ "$PORT" =~ ^[0-9]+$ ]] || (( PORT < 1 || PORT > 65535 )); then
+  echo "Invalid port: $PORT (expected 1-65535)" >&2
+  exit 1
+fi
 
 VNC_DIR="${HOME}/.vnc"
 PASSWD_FILE="${VNC_DIR}/passwd"
