@@ -1,64 +1,75 @@
-# x0vnc-wrapper (Ubuntu 22.04 GNOME → Windows VNC Viewer)
+# x0vnc-wrapper
 
-Ein Bash-Wrapper-Toolkit, um **TigerVNC `x0vncserver`** manuell zu starten/stoppen und dabei **den aktuell laufenden Desktop** (Screen Sharing) zu teilen.
+A small Bash toolkit to start, stop and debug **TigerVNC's `x0vncserver`**, which shares the **desktop that is currently running** on a Linux machine (screen sharing) with a VNC viewer on another computer.
 
-- **Ziel:** Windows (TigerVNC Viewer) verbindet sich im selben LAN/WLAN mit Ubuntu und sieht **genau den laufenden Bildschirm**.
-- **Getestetes Setup:** Ubuntu **22.04** mit **GNOME**, Session **X11** (Xorg).
+- **Host:** any Linux desktop running an **X11 (Xorg)** session
+- **Client:** any VNC viewer (TigerVNC Viewer, RealVNC, Remmina, …) on Windows, macOS or Linux
+- **Typical use:** both machines are on the same local network (LAN/Wi-Fi)
 
----
-
-## Dateien im Repo
-
-| Datei | Beschreibung |
-|---|---|
-| `x0vnc-wrapper.sh` | Haupt-Wrapper: start / stop / status / ip |
-| `x0vnc-cleanup.sh` | Notfall-Stopp: beendet alle laufenden VNC-Prozesse und räumt PID-Dateien auf |
-| `x0vnc-troubleshoot.sh` | Diagnose-Skript: prüft Port, Firewall, Prozess, Display, Passwortdatei u. v. m. |
+> **Example setup (what I use it for):** An Ubuntu 22.04 GNOME machine (X11 session) shares its screen with a Windows PC that runs TigerVNC Viewer, both on the same home network. The examples below use this setup, but nothing in the scripts depends on Ubuntu or Windows.
 
 ---
 
-## Warum `x0vncserver`?
+## Files
 
-TigerVNC hat zwei grundsätzliche Modi:
-
-- **Virtuelle Sitzung** (`vncserver :1` …): eigener Desktop (nicht dein lokaler Monitor)
-- **Aktuellen Bildschirm teilen** (**Variante 2**): `x0vncserver` teilt das **existierende Display**
-
-Dieses Repo ist für **Variante 2**.
+| File | Description |
+| --- | --- |
+| `x0vnc-wrapper.sh` | Main wrapper: `start` / `stop` / `status` / `ip` |
+| `x0vnc-cleanup.sh` | Emergency stop: kills all of your `x0vncserver` / `X0tigervnc` processes and removes PID files |
+| `x0vnc-troubleshoot.sh` | Diagnostics: checks binaries, session, display, password file, process, port, firewall and logs |
 
 ---
 
-## Vorbedingungen
+## Why `x0vncserver`?
 
-### X11 (Xorg) ist Pflicht
+TigerVNC can run in two modes:
+
+- **Virtual session** (`vncserver :1`, …): starts a *separate* desktop, not the one on your monitor
+- **Share the existing display**: `x0vncserver` mirrors the desktop you are logged into
+
+This toolkit is for the **second** mode: the viewer sees exactly what is on the host's screen.
+
+---
+
+## Requirements
+
+### X11 session
+
+`x0vncserver` scrapes an X11 display. It does not work on Wayland.
 
 ```bash
-echo $XDG_SESSION_TYPE   # muss "x11" ausgeben
+echo $XDG_SESSION_TYPE   # must print "x11"
 ```
 
-- `x11` ✅ → funktioniert
-- `wayland` ❌ → Abmelden → Login-Zahnrad → **"Ubuntu on Xorg"** → einloggen
+- `x11` ✅ works
+- `wayland` ❌ log out, pick an Xorg session at the login screen (on Ubuntu: gear icon → **"Ubuntu on Xorg"**) and log in again
 
-### Netzwerk
-Am einfachsten im selben LAN/WLAN. Für externen Zugriff: **SSH-Tunnel** empfohlen, kein Port-Forwarding.
+### Network
+
+Easiest is the same LAN/Wi-Fi. For access over the internet, use an **SSH tunnel** instead of port forwarding (VNC traffic is not encrypted).
 
 ---
 
-## Installation (Ubuntu)
+## Installation
+
+On the host (Debian/Ubuntu package names):
 
 ```bash
 sudo apt update
 sudo apt install tigervnc-scraping-server tigervnc-tools
 ```
 
-Skripte ausführbar machen:
+Get the scripts:
+
 ```bash
+git clone <repo-url> x0vnc-wrapper
+cd x0vnc-wrapper
 chmod +x x0vnc-wrapper.sh x0vnc-cleanup.sh x0vnc-troubleshoot.sh
 ```
 
----
+### Set a VNC password (once)
 
-## VNC Passwort setzen (einmalig, manuell)
+The scripts never set a password for you:
 
 ```bash
 mkdir -p ~/.vnc
@@ -68,20 +79,19 @@ chmod 600 ~/.vnc/passwd
 
 ---
 
-## Nutzung
+## Usage
 
-### Start — Foreground (Standard)
+### Start in the foreground (default)
 
-Der Server läuft im Terminal, Logs erscheinen direkt auf dem Bildschirm.  
-**CTRL+C** beendet den Server sauber.
+The server runs in your terminal and logs go to the screen. **Ctrl+C** stops it cleanly.
 
 ```bash
 ./x0vnc-wrapper.sh start
 ```
 
-Ausgabe nach dem Start:
+After starting, the script prints the address to enter in the viewer:
 
-```
+```text
   ┌─────────────────────────────────────────────────┐
   │           VNC Viewer (Windows) — connect with:  │
   │                                                  │
@@ -93,109 +103,60 @@ Ausgabe nach dem Start:
   └─────────────────────────────────────────────────┘
 ```
 
-### Start — Background (Headless)
+### Start in the background
 
-Der Server läuft im Hintergrund (nohup), das Terminal ist danach wieder frei.
+The server runs detached (`nohup`) and the terminal is free again. Logs go to `~/.vnc/x0vncserver.log`.
 
 ```bash
 ./x0vnc-wrapper.sh start --background
 ```
 
-### Stop (nur Background-Modus)
+### Stop / status (background mode)
 
 ```bash
 ./x0vnc-wrapper.sh stop
-```
-
-### Status (nur Background-Modus)
-
-```bash
 ./x0vnc-wrapper.sh status
 ```
 
-### IP anzeigen
+### Show the host's IP
 
 ```bash
-./x0vnc-wrapper.sh ip              # automatisch
-./x0vnc-wrapper.sh ip --net wlan   # nur WLAN-IPs
+./x0vnc-wrapper.sh ip              # auto-detect
+./x0vnc-wrapper.sh ip --net wlan   # Wi-Fi interfaces only
 ```
 
 ---
 
-## Cleanup (Notfall-Stopp)
+## Connecting from the client
 
-Beendet **alle** laufenden VNC-Prozesse und räumt alle PID-Dateien auf — unabhängig vom Modus:
-
-```bash
-./x0vnc-cleanup.sh              # SIGTERM, wartet bis zu 3 Sek., dann SIGKILL
-./x0vnc-cleanup.sh --force      # sofort SIGKILL
-```
-
-Nützlich wenn:
-- CTRL+C nicht reagiert hat
-- Der Server im Hintergrund lief und `stop` einen stale PID meldet
-- Mehrere VNC-Prozesse gleichzeitig laufen
+1. Open a VNC viewer on the other computer (in the example: **TigerVNC Viewer on Windows**)
+2. Enter the address the script printed, e.g. `192.168.0.125:5900`
+3. Enter the password you set with `vncpasswd`
+4. Optional: save the connection in the viewer
 
 ---
 
-## Diagnose / Troubleshoot
+## Configuration (CLI / environment)
 
-Das Diagnose-Skript prüft alles auf einen Blick:
-
-```bash
-./x0vnc-troubleshoot.sh
-./x0vnc-troubleshoot.sh --port 5901   # anderen Port prüfen
-```
-
-**Geprüft wird:**
-
-| # | Check |
-|---|---|
-| 1 | Binaries vorhanden (`x0vncserver`, `vncpasswd`, `ip`, `ss`) |
-| 2 | Session-Typ (X11 oder Wayland?) |
-| 3 | `$DISPLAY` gesetzt und X11-Socket vorhanden? |
-| 4 | Passwortdatei: existiert, Rechte 600, nicht leer? |
-| 5 | VNC-Prozess läuft? |
-| 6 | Port lauscht (`ss`)? |
-| 7 | UFW-Firewall-Regel für den Port? |
-| 8 | TCP-Loopback-Connect auf `localhost:5900`? |
-| 9 | Alle Netzwerk-IPs + empfohlene Windows-Adresse |
-| 10 | Log-Datei (letzte Zeilen + hervorgehobene Fehler) |
-
-**Exit-Codes:**
-- `0` — alles OK
-- `2` — Warnungen vorhanden (aber kein harter Fehler)
-- `1` — Fehler gefunden
-
----
-
-## Windows Setup
-
-1. **TigerVNC Viewer** installieren / öffnen
-2. Adresse eingeben, die das Skript ausgibt, z. B.: `192.168.0.125:5900`
-3. Passwort eingeben (das aus `vncpasswd` gesetzte)
-4. Optional: Verbindung im Viewer speichern
-
----
-
-## Konfiguration (CLI / ENV)
-
-Alle Werte sind per CLI-Option **oder** Umgebungsvariable setzbar (Priorität: CLI > ENV > Default):
+Every setting can be passed as a CLI option **or** an environment variable. Precedence: CLI > ENV > default.
 
 | Option | ENV | Default |
-|---|---|---|
-| `--display` | `X0VNC_DISPLAY` | `$DISPLAY` oder `:0` |
+| --- | --- | --- |
+| `--display` | `X0VNC_DISPLAY` | `$DISPLAY` or `:0` |
 | `--port` | `X0VNC_PORT` | `5900` |
 | `--listen` | `X0VNC_LISTEN` | `0.0.0.0` |
+| `--localhost <yes\|no>` | `X0VNC_LOCALHOST` | `no` (all interfaces) |
 | `--passwd-file` | `X0VNC_PASSWD_FILE` | `~/.vnc/passwd` |
 | `--pid-file` | `X0VNC_PID_FILE` | `~/.vnc/x0vncserver.pid` |
 | `--log-file` | `X0VNC_LOG_FILE` | `~/.vnc/x0vncserver.log` |
 | `--x0vnc-bin` | `X0VNC_BIN` | auto-detect |
 | `--force-wayland` | `X0VNC_FORCE_WAYLAND` | `0` |
-| `--background` | `X0VNC_BACKGROUND` | `0` (Foreground) |
-| `--net` | `X0VNC_NET` | `auto` |
-| `--iface` | `X0VNC_IFACE` | (leer) |
-| `--ip` | `X0VNC_IP` | (leer) |
+| `--background` | `X0VNC_BACKGROUND` | `0` (foreground) |
+| `--net <auto\|wlan\|lan\|iface>` | `X0VNC_NET` | `auto` |
+| `--iface` | `X0VNC_IFACE` | (empty) |
+| `--ip` | `X0VNC_IP` | (empty) |
+
+`--net`, `--iface` and `--ip` only affect which IP address is **shown** in the connection hint. Which interfaces the server listens on is controlled by `--listen` and `--localhost`.
 
 ```bash
 ./x0vnc-wrapper.sh start --net wlan
@@ -205,56 +166,111 @@ Alle Werte sind per CLI-Option **oder** Umgebungsvariable setzbar (Priorität: C
 X0VNC_BACKGROUND=1 ./x0vnc-wrapper.sh start
 ```
 
+Run `./x0vnc-wrapper.sh --help` for the full list.
+
+---
+
+## Cleanup (emergency stop)
+
+Stops **all** `x0vncserver` / `X0tigervnc` processes of the current user and removes the PID files in `~/.vnc`, regardless of how the server was started:
+
+```bash
+./x0vnc-cleanup.sh              # SIGTERM, waits up to 3 s, then SIGKILL
+./x0vnc-cleanup.sh --force      # SIGKILL right away
+```
+
+Useful when:
+
+- Ctrl+C did not stop the server
+- `stop` reports a stale PID
+- several VNC processes are running at once
+
+---
+
+## Troubleshooting script
+
+Checks everything at a glance:
+
+```bash
+./x0vnc-troubleshoot.sh
+./x0vnc-troubleshoot.sh --port 5901   # check a different port
+```
+
+**Checks:**
+
+| # | Check |
+| --- | --- |
+| 1 | Binaries present (`x0vncserver`, `vncpasswd`, `ip`, `ss`) |
+| 2 | Session type (X11 or Wayland) |
+| 3 | `$DISPLAY` set and X11 socket present |
+| 4 | Password file exists, mode 600, not empty |
+| 5 | VNC process running |
+| 6 | Port listening (`ss`), and on which interfaces |
+| 7 | UFW firewall rule for the port |
+| 8 | TCP connect to `localhost:<port>` |
+| 9 | All network IPs + suggested address for the viewer |
+| 10 | Log file (last lines + highlighted errors) |
+
+**Exit codes:**
+
+- `0`: all good
+- `2`: warnings only
+- `1`: errors found (or invalid arguments)
+
 ---
 
 ## Firewall (UFW)
 
-Wenn UFW aktiv ist, Port freigeben (am besten nur fürs LAN/Subnetz):
+If UFW is active, open the port, ideally only for your local subnet:
 
 ```bash
 sudo ufw allow from 192.168.0.0/24 to any port 5900 proto tcp
-# oder offen für alle (weniger sicher):
+# or for everyone (less secure):
 sudo ufw allow 5900/tcp
 ```
 
 ---
 
-## Häufige Probleme
+## Common problems
 
-### Schwarzer Bildschirm im Viewer
-Session ist Wayland → Abmelden → Login-Zahnrad → **"Ubuntu on Xorg"** → einloggen
+### Black screen in the viewer
 
-### `x0vncserver not found`
+The host session is Wayland. Log out and choose an Xorg session (Ubuntu: **"Ubuntu on Xorg"**).
+
+### `x0vncserver binary not found`
+
 ```bash
 sudo apt install tigervnc-scraping-server tigervnc-tools
-command -v x0vncserver   # Prüfen
+command -v x0vncserver   # verify
 ```
 
 ### `Password file not found`
+
 ```bash
 mkdir -p ~/.vnc && vncpasswd ~/.vnc/passwd && chmod 600 ~/.vnc/passwd
 ```
 
-### Server startet, aber Port ist nicht erreichbar
+### Server is running but the client cannot connect
+
 ```bash
-./x0vnc-troubleshoot.sh   # zeigt Port-Status, Firewall und Loopback-Test
+./x0vnc-troubleshoot.sh   # shows port status, firewall and loopback test
 ```
 
-### Stale PID / "already running"-Fehler
+### Stale PID / "Already running"
+
 ```bash
-./x0vnc-cleanup.sh        # räumt alles auf
+./x0vnc-cleanup.sh
 ```
 
-### Mehrere WLAN-IPs / falsche IP
+### Several IPs / wrong IP shown
+
 ```bash
 ./x0vnc-wrapper.sh ip --net wlan
 ./x0vnc-wrapper.sh start --net iface --iface wlp3s0
 ```
 
-
-
 ---
 
-## Lizenz
+## License
 
 [MIT](LICENSE)
