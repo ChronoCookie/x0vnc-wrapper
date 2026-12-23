@@ -46,7 +46,7 @@ echo $XDG_SESSION_TYPE   # must print "x11"
 
 ### Network
 
-Easiest is the same LAN/Wi-Fi. For access over the internet, use an **SSH tunnel** instead of port forwarding (VNC traffic is not encrypted).
+Meant for a **trusted** local network (LAN/Wi-Fi). For anything else, such as public Wi-Fi or access over the internet, use an **SSH tunnel** and never forward the VNC port on your router. See [Security](#security).
 
 ---
 
@@ -219,15 +219,51 @@ Checks everything at a glance:
 
 ---
 
+## Security
+
+Plain VNC is **not** a secure protocol. Know these limits before you use it:
+
+- **Weak password scheme.** `VncAuth` only uses the first **8 characters** of the password, and its challenge-response scheme is old and easy to brute-force.
+- **No encryption.** Screen content and keystrokes, including anything you type into the shared desktop, travel unencrypted over the network.
+- **Open to the whole network by default.** The server listens on all interfaces (`0.0.0.0`). Anyone on the same network can try to connect.
+
+**Recommendations:**
+
+- Use it only on networks you trust, such as your home LAN, and stop the server when you are done.
+- Use a password that is not used anywhere else.
+- Restrict the firewall to your local subnet (see [Firewall](#firewall-ufw)).
+- Never forward port 5900 on your router.
+- On untrusted networks or over the internet, use an SSH tunnel (below).
+
+### Connecting through an SSH tunnel
+
+This encrypts the connection and keeps the VNC port closed to the network. The host needs an SSH server (`sudo apt install openssh-server`).
+
+On the **host**, start the server on loopback only:
+
+```bash
+./x0vnc-wrapper.sh start --localhost yes
+```
+
+On the **client**, open the tunnel and keep the window open (OpenSSH is built into Windows 10/11, macOS and Linux):
+
+```bash
+ssh -L 5900:localhost:5900 <user>@<host-ip>
+```
+
+Then connect the VNC viewer to `localhost:5900`, not to the IP printed by the script. If port 5900 is already in use on the client, pick another local port, e.g. `ssh -L 5901:localhost:5900 …`, and connect to `localhost:5901`.
+
+---
+
 ## Firewall (UFW)
 
-If UFW is active, open the port, ideally only for your local subnet:
+If UFW is active, open the port only for your local subnet:
 
 ```bash
 sudo ufw allow from 192.168.0.0/24 to any port 5900 proto tcp
-# or for everyone (less secure):
-sudo ufw allow 5900/tcp
 ```
+
+Adjust `192.168.0.0/24` to your network. When you use an SSH tunnel, you do not need to open port 5900 at all; only SSH (port 22) has to be reachable.
 
 ---
 
