@@ -28,8 +28,7 @@ kill_pid() {
   else
     info "  SIGTERM → PID $pid ($name)"
     kill "$pid" 2>/dev/null || true
-    local i
-    for i in {1..30}; do
+    for _ in {1..30}; do
       sleep 0.1
       if ! kill -0 "$pid" 2>/dev/null; then
         info "  PID $pid stopped."

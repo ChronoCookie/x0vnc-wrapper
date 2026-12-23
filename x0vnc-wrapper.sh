@@ -421,8 +421,7 @@ do_start() {
 
     # Wait for X0tigervnc's own PID file (up to 3s)
     local fg_real_pid=""
-    local i
-    for i in {1..30}; do
+    for _ in {1..30}; do
       sleep 0.1
       if [[ -f "$fg_tigervnc_pidfile" ]]; then
         fg_real_pid="$(tr -d ' \t\n' < "$fg_tigervnc_pidfile")"
@@ -444,8 +443,7 @@ do_start() {
       info "Stopping x0vncserver (PID $fg_real_pid)..."
       kill "$fg_real_pid" 2>/dev/null || true
       # Give it up to 2s to exit cleanly
-      local j
-      for j in {1..20}; do
+      for _ in {1..20}; do
         kill -0 "$fg_real_pid" 2>/dev/null || break
         sleep 0.1
       done
