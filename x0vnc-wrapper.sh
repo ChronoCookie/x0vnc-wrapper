@@ -489,12 +489,12 @@ do_start() {
       real_pid="$(tr -d ' \t\n' < "$tigervnc_pidfile")"
       break
     fi
-    (( attempts++ ))
+    attempts=$((attempts + 1))
   done
 
   if [[ -z "$real_pid" ]]; then
     # Fallback: find by port
-    real_pid="$(pgrep -f "X0tigervnc.*-rfbport $PORT" 2>/dev/null | head -n1)"
+    real_pid="$(pgrep -f "X0tigervnc.*-rfbport $PORT" 2>/dev/null | head -n1 || true)"
   fi
 
   if [[ -z "$real_pid" ]]; then
