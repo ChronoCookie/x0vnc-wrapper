@@ -332,6 +332,31 @@ Or force it:
 }
 
 ########################################
+# Connection hint
+########################################
+# Box with the address to enter in the VNC viewer. Content is ASCII so that
+# printf padding (byte-based) keeps the right border aligned.
+print_connect_box() {
+  local ip="$1"
+  local border="──────────────────────────────────────────────────"  # 50 wide
+  local line
+  echo ""
+  echo "  ┌${border}┐"
+  for line in \
+    "         VNC Viewer - connect with:" \
+    "" \
+    "Host/IP  : ${ip}" \
+    "Port     : ${PORT}" \
+    "Address  : ${ip}:${PORT}" \
+    "" \
+    "Password : the one set with vncpasswd"; do
+    printf "  │  %-48s│\n" "$line"
+  done
+  echo "  └${border}┘"
+  echo ""
+}
+
+########################################
 # Commands
 ########################################
 do_start() {
@@ -433,17 +458,7 @@ do_start() {
     trap 'cleanup_fg' EXIT
 
     info "Running (PID $fg_real_pid) — press Ctrl+C to stop."
-    echo ""
-    echo "  ┌─────────────────────────────────────────────────┐"
-    echo "  │           VNC Viewer (Windows) — connect with:  │"
-    echo "  │                                                  │"
-    printf "  │  Host/IP  : %-36s│\n" "${local_ip}"
-    printf "  │  Port     : %-36s│\n" "${PORT}"
-    printf "  │  Address  : %-36s│\n" "${local_ip}:${PORT}"
-    echo "  │                                                  │"
-    echo "  │  Password : see ~/.vnc/passwd (set via vncpasswd)│"
-    echo "  └─────────────────────────────────────────────────┘"
-    echo ""
+    print_connect_box "$local_ip"
     # Poll until X0tigervnc exits (it's not a direct child of this shell)
     while kill -0 "$fg_real_pid" 2>/dev/null; do
       sleep 0.5
@@ -504,17 +519,7 @@ do_start() {
   echo "$real_pid" > "$PID_FILE"
 
   info "Started (PID $real_pid)."
-  echo ""
-  echo "  ┌─────────────────────────────────────────────────┐"
-  echo "  │           VNC Viewer (Windows) — connect with:  │"
-  echo "  │                                                  │"
-  printf "  │  Host/IP  : %-36s│\n" "${local_ip}"
-  printf "  │  Port     : %-36s│\n" "${PORT}"
-  printf "  │  Address  : %-36s│\n" "${local_ip}:${PORT}"
-  echo "  │                                                  │"
-  echo "  │  Password : see ~/.vnc/passwd (set via vncpasswd)│"
-  echo "  └─────────────────────────────────────────────────┘"
-  echo ""
+  print_connect_box "$local_ip"
   info "Logs: $LOG_FILE"
 }
 

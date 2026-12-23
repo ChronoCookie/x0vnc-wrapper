@@ -92,15 +92,15 @@ The server runs in your terminal and logs go to the screen. **Ctrl+C** stops it 
 After starting, the script prints the address to enter in the viewer:
 
 ```text
-  ┌─────────────────────────────────────────────────┐
-  │           VNC Viewer (Windows) — connect with:  │
+  ┌──────────────────────────────────────────────────┐
+  │           VNC Viewer - connect with:             │
   │                                                  │
   │  Host/IP  : 192.168.0.125                        │
   │  Port     : 5900                                 │
   │  Address  : 192.168.0.125:5900                   │
   │                                                  │
-  │  Password : see ~/.vnc/passwd (set via vncpasswd)│
-  └─────────────────────────────────────────────────┘
+  │  Password : the one set with vncpasswd           │
+  └──────────────────────────────────────────────────┘
 ```
 
 ### Start in the background
