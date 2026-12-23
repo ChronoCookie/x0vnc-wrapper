@@ -48,7 +48,7 @@ Commands:
   start                Start x0vncserver (default: foreground, Ctrl+C to stop)
   stop                 Stop x0vncserver using PID file (only useful in --background mode)
   status               Show status from PID file (only useful in --background mode)
-  ip                   Print detected local IP (useful for Windows viewer)
+  ip                   Print detected local IP (address to use in the VNC viewer)
 
 Options (CLI overrides ENV; ENV overrides defaults):
   --display <DISPLAY>        X display to share (default: $DISPLAY or :0)

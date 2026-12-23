@@ -197,7 +197,7 @@ if [[ -n "$LISTEN_ENTRY" ]]; then
       ok "Bound to both loopback and all interfaces (0.0.0.0 / [::]) — reachable from network"
     else
       warn "Server is listening on LOCALHOST ONLY (127.0.0.1 / ::1).
-        → Windows VNC Viewer cannot reach this from the network!
+        → A VNC viewer on another machine cannot reach this!
         → Fix: start with  ./x0vnc-wrapper.sh start  (default has -localhost no)
         → Or:  X0VNC_LOCALHOST=no ./x0vnc-wrapper.sh start"
     fi
@@ -264,7 +264,7 @@ if command -v ip >/dev/null 2>&1; then
   SUGGESTED="$(ip route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]\+\).*/\1/p' | head -n1 || true)"
   if [[ -n "$SUGGESTED" ]]; then
     echo ""
-    echo -e "  ${BOLD}Suggested Windows VNC address:  ${GREEN}${SUGGESTED}:${PORT}${NC}"
+    echo -e "  ${BOLD}Suggested VNC viewer address:  ${GREEN}${SUGGESTED}:${PORT}${NC}"
   fi
 fi
 
